@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sellify | Shop Like a Billionaire</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://www.paypal.com/sdk/js?client-id=test&currency=USD"></script>
+    <style>
+        :root { --sellify-blue: #0052d4; --deep-blue: #002c73; --white: #ffffff; --light: #f4f7fa; --accent: #ff4700; }
+        * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        body { margin: 0; background: var(--light); color: #333; padding-bottom: 70px; overflow-x: hidden; }
+
+        /* HEADER & SEARCH */
+        header { background: var(--white); padding: 10px 5%; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 15px rgba(0,0,0,0.05); }
+        .logo { font-size: 32px; font-weight: 800; color: var(--sellify-blue); cursor: pointer; letter-spacing: -1.5px; }
+        .search-container { display: flex; background: #eee; border-radius: 50px; padding: 2px 5px; margin-top: 10px; border: 2px solid transparent; }
+        .search-container:focus-within { border-color: var(--sellify-blue); background: white; }
+        .search-container input { border: none; background: transparent; padding: 10px 20px; width: 100%; outline: none; flex: 1; }
+        .search-container button { background: var(--sellify-blue); color: white; border: none; border-radius: 50px; padding: 10px 20px; cursor: pointer; font-weight: 700; }
+
+        /* CATEGORY TABS */
+        .tabs { display: flex; gap: 20px; padding: 10px 5%; background: white; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid #eee; }
+        .tab { white-space: nowrap; font-size: 14px; font-weight: 700; color: #666; cursor: pointer; padding-bottom: 5px; border-bottom: 2px solid transparent; }
+        .tab.active { color: var(--sellify-blue); border-color: var(--sellify-blue); }
+
+        /* SPIN WHEEL */
+        #wheel-container { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 30px; border-radius: 20px; z-index: 3000; text-align: center; display: none; box-shadow: 0 0 50px rgba(0,0,0,0.5); width: 320px; }
+        .wheel { width: 250px; height: 250px; border-radius: 50%; border: 8px solid var(--sellify-blue); margin: 20px auto; position: relative; transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1); background: conic-gradient(var(--sellify-blue) 0deg 60deg, #fff 60deg 120deg, var(--sellify-blue) 120deg 180deg, #fff 180deg 240deg, var(--sellify-blue) 240deg 300deg, #fff 300deg 360deg); }
+        .wheel-pointer { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 30px solid var(--accent); z-index: 10; }
+
+        /* GRID */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; padding: 20px 5%; }
+        .card { background: white; border-radius: 12px; overflow: hidden; border: 1px solid #eee; position: relative; cursor: pointer; }
+        .card img { width: 100%; aspect-ratio: 1/1; object-fit: cover; }
+        .card-content { padding: 12px; }
+        .card-price { font-size: 20px; font-weight: 800; color: var(--sellify-blue); }
+
+        /* ADMIN PAGES */
+        #admin-portal, #merchant-dash { display: none; padding: 40px 5%; background: white; min-height: 100vh; }
+        .stat-box { background: var(--sellify-blue); color: white; padding: 20px; border-radius: 15px; margin-bottom: 20px; }
+
+        /* OVERLAYS & PANELS */
+        .panel { position: fixed; right: -100%; top: 0; width: 100%; max-width: 400px; height: 100%; background: white; z-index: 2000; padding: 30px; box-shadow: -10px 0 30px rgba(0,0,0,0.1); }
+        .panel.open { right: 0; }
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; z-index: 1500; backdrop-filter: blur(5px); }
+
+        /* WIDGETS */
+        .chat-btn { position: fixed; bottom: 85px; left: 20px; background: white; width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); cursor: pointer; z-index: 900; border: 2px solid var(--sellify-blue); }
+        .game-btn { position: fixed; bottom: 85px; right: 20px; background: var(--sellify-blue); color: white; width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 25px; cursor: pointer; z-index: 900; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body>
+
+<header>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="logo" onclick="logoTrigger()">SELLIFY</div>
+        <div style="display:flex; gap:10px;">
+            <button onclick="openPanel('loginPanel')" style="border:none; background:#eee; padding:8px 15px; border-radius:50px; font-weight:700;">Account</button>
+            <button onclick="openPanel('cartPanel')" style="border:none; background:var(--sellify-blue); color:white; padding:8px 15px; border-radius:50px; font-weight:700;">🛒 <span id="cart-count">0</span></button>
+        </div>
+    </div>
+    <div class="search-container">
+        <input type="text" id="mainSearch" placeholder="Search Temu-style deals..." onkeyup="smartSearch()">
+        <button onclick="smartSearch()">Search</button>
+    </div>
+</header>
+
+<div class="tabs">
+    <div class="tab active" onclick="filterBy('All')">All</div>
+    <div class="tab" onclick="filterBy('Tech')">Tech</div>
+    <div class="tab" onclick="filterBy('Women')">Women</div>
+    <div class="tab" onclick="filterBy('Men')">Men</div>
+    <div class="tab" onclick="filterBy('Home')">Home</div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeAll()"></div>
+
+<div id="shop-view">
+    <div style="background:linear-gradient(135deg, var(--sellify-blue), var(--deep-blue)); margin:15px 5%; padding:30px; border-radius:20px; color:white;">
+        <h1 style="margin:0;">SPRING SALE ⚡</h1>
+        <p>Exclusive Price Drops for 0736243843</p>
+        <button onclick="openWheel()" style="background:white; color:var(--sellify-blue); border:none; padding:10px 20px; border-radius:50px; font-weight:800; cursor:pointer;">PLAY & WIN</button>
+    </div>
+    <div class="grid" id="productGrid"></div>
+</div>
+
+<div id="merchant-dash">
+    <h2>Merchant Executive Dashboard</h2>
+    <div class="stat-box">
+        <h3>Net Profit (Markup)</h3>
+        <h1 id="prof-stat">$0.00</h1>
+        <p>Source: Temu | Business Account: gabrielkimboso390@gmail.com</p>
+    </div>
+    <button onclick="location.reload()" style="padding:15px; width:100%; border-radius:10px;">Back to Store</button>
+</div>
+
+<div id="admin-portal">
+    <h2>Sellify Customer Care Center</h2>
+    <div class="stat-box" style="background:#000;">
+        <h3>Live Activity Log</h3>
+        <div id="admin-log" style="font-family:monospace; font-size:12px; height:200px; overflow-y:auto;"></div>
+    </div>
+    <button onclick="location.reload()" style="padding:15px; width:100%; border-radius:10px;">Exit Admin</button>
+</div>
+
+<div id="wheel-container">
+    <div class="wheel-pointer"></div>
+    <h2 style="color:var(--sellify-blue);">LUCKY SPIN</h2>
+    <div id="main-wheel" class="wheel"></div>
+    <button id="spin-btn" onclick="spinNow()" style="width:100%; padding:15px; background:var(--sellify-blue); color:white; border:none; border-radius:10px; font-weight:800; cursor:pointer;">SPIN NOW</button>
+</div>
+
+<div class="chat-btn" onclick="openPanel('supportPanel')">💬</div>
+<div class="game-btn" onclick="openWheel()">🎡</div>
+
+<div class="panel" id="cartPanel">
+    <h2>Your Cart</h2>
+    <div id="cartItems" style="flex:1; overflow-y:auto;"></div>
+    <div style="border-top:2px solid #eee; padding-top:20px;">
+        <div id="totalDisplay" style="font-size:24px; font-weight:800; margin-bottom:15px;">$0.00</div>
+        <div id="paypal-button-container"></div>
+    </div>
+</div>
+
+<div class="panel" id="supportPanel">
+    <h2>Sellify Care</h2>
+    <p>Admin: 0736243843</p>
+    <div style="height:250px; background:#f0f0f0; border-radius:10px; padding:15px; margin-bottom:10px;" id="chat-box">Hi! How can we help?</div>
+    <input type="text" id="chatMsg" placeholder="Ask about orders..." style="width:100%; padding:10px; border-radius:5px; border:1px solid #ddd;">
+    <button onclick="sendSupport()" style="width:100%; padding:10px; background:var(--sellify-blue); color:white; border:none; margin-top:10px; border-radius:5px;">Send Message</button>
+</div>
+
+<div class="panel" id="loginPanel">
+    <h2>Partner Login</h2>
+    <input type="text" id="uName" placeholder="Enter Name" style="width:100%; padding:15px; border-radius:10px; border:1px solid #ddd; margin-bottom:10px;">
+    <button onclick="handleLogin()" style="width:100%; padding:15px; background:var(--sellify-blue); color:white; border:none; border-radius:10px; font-weight:800;">SIGN IN</button>
+    <hr style="margin:20px 0;">
+    <button onclick="adminLogin()" style="width:100%; background:none; border:1px solid #ddd; padding:10px; border-radius:10px;">Care Team Login</button>
+</div>
+
+<script>
+    const inventory = [
+        { name: "Pro Tech Runners", price: 45.99, cost: 12.00, cat: "Men", tags: "shoes, sport", img: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400" },
+        { name: "Smart Chrono Watch", price: 199.00, cost: 45.00, cat: "Tech", tags: "watch, electronic", img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400" },
+        { name: "Summer Boho Dress", price: 28.50, cost: 7.00, cat: "Women", tags: "clothes, dress", img: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=400" },
+        { name: "Active Noise Pods", price: 85.00, cost: 15.00, cat: "Tech", tags: "audio, music", img: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400" },
+        { name: "Ceramic Vase Set", price: 19.99, cost: 4.00, cat: "Home", tags: "decor, kitchen", img: "https://images.unsplash.com/photo-1581781870027-04212e231e96?w=400" }
+    ];
+
+    let cart = [], stats = { profit: 0 }, logoClicks = 0, discount = 0;
+
+    function logEvent(msg) {
+        console.warn(`[SELLIFY ALERT]: ${msg}`);
+        const entry = document.createElement('div');
+        entry.innerText = `> ${new Date().toLocaleTimeString()}: ${msg}`;
+        document.getElementById('admin-log').prepend(entry);
+    }
+
+    function renderProducts(list) {
+        document.getElementById('productGrid').innerHTML = list.map(p => `
+            <div class="card" onclick="addToCart('${p.name}', ${p.price}, ${p.cost})">
+                <img src="${p.img}">
+                <div class="card-content">
+                    <div class="card-price">$${p.price.toFixed(2)}</div>
+                    <div style="font-size:13px; color:#666;">${p.name}</div>
+                    <div style="font-size:10px; color:#10b981; font-weight:800;">FREE SHIPPING</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function smartSearch() {
+        const q = document.getElementById('mainSearch').value.toLowerCase();
+        renderProducts(inventory.filter(p => p.name.toLowerCase().includes(q) || p.tags.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q)));
+    }
+
+    function filterBy(c) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        if(c === 'All') renderProducts(inventory);
+        else renderProducts(inventory.filter(p => p.cat === c));
+    }
+
+    function addToCart(name, price, cost) {
+        cart.push({name, price, cost});
+        updateCart();
+        openPanel('cartPanel');
+    }
+
+    function updateCart() {
+        document.getElementById('cart-count').innerText = cart.length;
+        let sub = cart.reduce((a, b) => a + b.price, 0);
+        let final = sub - (sub * (discount / 100));
+        document.getElementById('cartItems').innerHTML = cart.map(i => `<div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>${i.name}</span><b>$${i.price}</b></div>`).join('');
+        document.getElementById('totalDisplay').innerText = `Total: $${final.toFixed(2)} (-${discount}%)`;
+    }
+
+    function openWheel() { 
+        document.getElementById('wheel-container').style.display = 'block'; 
+        document.getElementById('overlay').style.display = 'block'; 
+    }
+
+    function spinNow() {
+        const w = document.getElementById('main-wheel');
+        const deg = Math.floor(Math.random() * 3600) + 2000;
+        w.style.transform = `rotate(${deg}deg)`;
+        setTimeout(() => {
+            discount = [10, 20, 50, 5][Math.floor(Math.random()*4)];
+            logEvent(`GAME WIN: User won ${discount}% off`);
+            alert(`You won ${discount}% Discount!`);
+            closeAll();
+            updateCart();
+        }, 4000);
+    }
+
+    function logoTrigger() {
+        logoClicks++;
+        if(logoClicks === 5) {
+            document.getElementById('shop-view').style.display='none';
+            document.getElementById('merchant-dash').style.display='block';
+            logoClicks = 0;
+        }
+    }
+
+    function adminLogin() {
+        const p = prompt("Care Portal Password:");
+        if(p === "sellify2025") {
+            document.getElementById('shop-view').style.display='none';
+            document.getElementById('admin-portal').style.display='block';
+            closeAll();
+        }
+    }
+
+    function handleLogin() {
+        const n = document.getElementById('uName').value;
+        if(n) { logEvent(`USER LOGIN: ${n}`); alert("Welcome " + n); closeAll(); }
+    }
+
+    function sendSupport() {
+        const m = document.getElementById('chatMsg').value;
+        if(m) { logEvent(`SUPPORT REQ: ${m}`); alert("Support team notified (0736243843)"); document.getElementById('chatMsg').value=''; closeAll(); }
+    }
+
+    function openPanel(id) { closeAll(); document.getElementById(id).classList.add('open'); document.getElementById('overlay').style.display='block'; }
+    function closeAll() { document.querySelectorAll('.panel').forEach(p => p.classList.remove('open')); document.getElementById('overlay').style.display='none'; document.getElementById('wheel-container').style.display='none'; }
+
+    paypal.Buttons({
+        createOrder: (data, actions) => actions.order.create({ purchase_units: [{ amount: { value: document.getElementById('totalDisplay').innerText.match(/\d+\.\d+/)[0] } }] }),
+        onApprove: (data, actions) => actions.order.capture().then(det => {
+            cart.forEach(i => stats.profit += (i.price - i.cost));
+            document.getElementById('prof-stat').innerText = "$" + stats.profit.toFixed(2);
+            logEvent(`SALE SUCCESS: ${det.payer.name.given_name} paid.`);
+            cart = []; updateCart(); closeAll();
+        })
+    }).render('#paypal-button-container');
+
+    window.onload = () => { renderProducts(inventory); logEvent("NEW SITE VISIT"); };
+</script>
+</body>
+</html>
